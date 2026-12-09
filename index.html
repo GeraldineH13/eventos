@@ -1,0 +1,482 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Misión Evento</title>
+<meta name="description" content="Herramienta para organizar eventos entre amigas: asistencia, votaciones con argumentos, presupuesto, tablero de intereses y agenda.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@500;700;800;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE: juguetón, de amigas, con onda de "misión" de dibujito de los 90
+   IDEA: un cuaderno de misión de una caricatura: stickers, contornos gruesos, sombras duras
+   PICTURE: cartel de cabecera con estrellas, rayos y corazones dibujados en SVG propio
+   COLOUR+TYPE: caramelo (rosa chicle, celeste, amarillo, violeta, lima) sobre crema; Lilita One + Nunito
+   LAYOUT: una columna de tarjetas con pestañas tipo etiqueta, pensada para el celu */
+:root{color-scheme:light dark;
+--bg:light-dark(#fff6e9,#1d1530);--card:light-dark(#ffffff,#2b2145);--ink:light-dark(#1b1230,#fff4ea);--line:light-dark(#1b1230,#0b0714);
+--pink:#ff4fa3;--sky:#45c4ff;--sun:#ffd23f;--grape:#9b5cff;--lime:#8fe05c;--soft:light-dark(#fde9f3,#3a2b55);--mute:light-dark(#5d5270,#c9bedb)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip;
+background-image:radial-gradient(light-dark(#f7d9c4,#33264d) 1.5px,transparent 1.6px);background-size:22px 22px}
+h1,h2,h3,.big{font-family:"Lilita One",Nunito,sans-serif;font-weight:400;line-height:1.05;margin:0;text-wrap:balance}
+button,input,select,textarea{font:inherit;color:inherit}
+.btn{border:3px solid var(--line);background:var(--sun);color:#1b1230;border-radius:999px;padding:9px 16px;min-height:44px;font-weight:900;cursor:pointer;box-shadow:3px 3px 0 var(--line);transition:transform .08s}
+.btn:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--line)}
+.btn.p{background:var(--pink);color:#fff}.btn.s{background:var(--sky)}.btn.g{background:var(--lime)}.btn.w{background:var(--card);color:var(--ink)}.btn.sm{min-height:36px;padding:5px 12px;font-size:14px}
+input,select,textarea{width:100%;border:3px solid var(--line);border-radius:14px;padding:10px 12px;font-size:16px;background:var(--card)}
+textarea{min-height:70px;resize:vertical}
+:focus-visible{outline:3px dashed var(--grape);outline-offset:3px}
+.card{background:var(--card);border:3px solid var(--line);border-radius:22px;padding:18px;box-shadow:6px 6px 0 var(--line);margin-bottom:18px}
+.wrap{max-width:860px;margin:0 auto;padding:0 max(4vw,14px) 60px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.muted{color:var(--mute);font-size:14px}
+.chip{display:inline-flex;align-items:center;gap:6px;border:2.5px solid var(--line);border-radius:999px;padding:3px 10px;font-weight:800;font-size:14px;background:var(--soft)}
+label{font-weight:800;font-size:14px;display:block;margin:10px 0 4px}
+.hidden{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.hero{position:relative;background:var(--pink);border-bottom:4px solid var(--line);overflow:hidden;color:#fff}
+.hero .in{max-width:860px;margin:0 auto;padding:26px max(4vw,14px) 30px;position:relative;z-index:1;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px;align-items:end}
+.hero h1{font-size:clamp(34px,7vw,52px);-webkit-text-stroke:2px var(--line);paint-order:stroke fill;text-shadow:4px 4px 0 var(--line)}
+.hero .sub{font-weight:800;font-size:17px;margin-top:8px;text-shadow:1px 1px 0 rgba(0,0,0,.25)}
+.count{background:var(--sun);color:#1b1230;border:3px solid var(--line);border-radius:20px;box-shadow:4px 4px 0 var(--line);padding:10px 16px;text-align:center;transform:rotate(3deg)}
+.count .big{font-size:40px}
+.deco{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.deco .tw{animation:tw 2.4s ease-in-out infinite;transform-origin:center;transform-box:fill-box}
+@keyframes tw{50%{transform:scale(.75) rotate(15deg)}}
+@media(max-width:600px){.hero .in{grid-template-columns:1fr}.count{justify-self:start}}
+</style>
+<header class="hero">
+<svg class="deco" viewBox="0 0 800 220" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+<defs>
+<path id="st" d="M0-20 6-6 21-6 9 3 13 18 0 9-13 18-9 3-21-6-6-6Z"/>
+<path id="hr" d="M0 14C-18 2-20-10-11-14-5-17 0-12 0-8 0-12 5-17 11-14 20-10 18 2 0 14Z"/>
+<path id="bo" d="M4-22-12 2-1 2-6 22 12-4 1-4Z"/>
+</defs>
+<g stroke="#1b1230" stroke-width="3" stroke-linejoin="round">
+<circle cx="700" cy="40" r="70" fill="#ff7fbe"/><circle cx="90" cy="230" r="90" fill="#ff7fbe"/>
+<use href="#st" x="620" y="60" fill="#ffd23f" class="tw"/>
+<use href="#st" x="760" y="150" fill="#45c4ff" class="tw" style="animation-delay:.8s"/>
+<use href="#hr" x="540" y="170" fill="#fff"/>
+<use href="#bo" x="560" y="120" fill="#ffd23f"/>
+<use href="#st" x="40" y="40" fill="#8fe05c" class="tw" style="animation-delay:1.4s"/>
+<use href="#hr" x="690" y="190" fill="#9b5cff"/>
+</g>
+<g fill="#fff" opacity=".7"><circle cx="300" cy="30" r="3"/><circle cx="380" cy="190" r="4"/><circle cx="580" cy="110" r="3"/><circle cx="200" cy="120" r="2.5"/></g>
+</svg>
+<div class="in">
+<div><h1 id="evTitle">Misión Evento</h1><div class="sub" id="evSub">Organizar entre amigas, sin peleas y sin que nadie quede callada.</div></div>
+<div class="count hidden" id="countBox"><div class="big" id="countN">0</div><div style="font-weight:900">días</div></div>
+</div>
+</header>
+
+<style>
+.prog{margin-top:-22px;position:relative;z-index:2}
+.bar{height:26px;border:3px solid var(--line);border-radius:999px;background:var(--soft);overflow:hidden}
+.bar>i{display:block;height:100%;background:repeating-linear-gradient(-45deg,var(--lime) 0 14px,#7bd14a 14px 28px);border-right:3px solid var(--line);transition:width .6s}
+.tabs{display:flex;gap:8px;overflow-x:auto;padding:4px 2px 12px;margin:6px 0 4px;scrollbar-width:none}
+.tabs button{flex:none;border:3px solid var(--line);border-radius:14px 14px 6px 6px;background:var(--card);padding:8px 14px;font-weight:900;cursor:pointer;min-height:44px}
+.tabs button[aria-selected=true]{background:var(--sky);box-shadow:3px 3px 0 var(--line);color:#1b1230}
+.me{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:12px 0}
+.demo{background:var(--sun);color:#1b1230;border:3px solid var(--line);border-radius:14px;padding:8px 12px;font-weight:800;font-size:14px;margin:14px 0}
+</style>
+<main class="wrap">
+<div id="demoNote" class="demo hidden">Modo prueba: los datos se guardan solo en este dispositivo hasta conectar la base de datos.</div>
+
+<section id="home" class="hidden">
+<div class="card prog">
+<h2 style="font-size:32px">Nueva misión</h2>
+<p class="muted">Creá el evento, elegí una plantilla y pasale el link al grupo. Cada una entra con su nombre, sin cuentas.</p>
+<form id="newEv">
+<label for="nName">Nombre del evento</label><input id="nName" required placeholder="Despe Milkyway">
+<div class="row" style="align-items:start">
+<div style="flex:1 1 200px"><label for="nTpl">Tipo</label><select id="nTpl"></select></div>
+<div style="flex:1 1 200px"><label for="nHon">¿Para quién es? (opcional)</label><input id="nHon" placeholder="Milka"></div>
+</div>
+<div class="row" style="align-items:start">
+<div style="flex:1 1 200px"><label for="nDate">Fecha</label><input id="nDate" type="date"></div>
+<div style="flex:1 1 200px"><label for="nPlace">Lugar</label><input id="nPlace" placeholder="Asunción"></div>
+</div>
+<label for="nOrg">Organizadora</label><input id="nOrg" required placeholder="Tu nombre">
+<label for="nPeople">Participantes (separadas por coma, sin la homenajeada si es sorpresa)</label>
+<textarea id="nPeople" required placeholder="Geri, Leti, Mane, Pau, Wanda, Colo"></textarea>
+<div class="row" style="margin-top:14px"><button class="btn p">Crear evento</button></div>
+</form>
+</div>
+<div class="card" id="evList"></div>
+</section>
+
+<section id="app" class="hidden">
+<div class="card prog">
+<div class="row" style="justify-content:space-between"><strong id="progTxt">Cargando…</strong><span class="muted" id="syncTxt"></span></div>
+<div class="bar" style="margin-top:8px"><i id="progBar" style="width:0"></i></div>
+<div class="me" id="meBox"></div>
+</div>
+<nav class="tabs" role="tablist" id="tabs"></nav>
+<div id="view"></div>
+</section>
+</main>
+
+<style>
+.dlg{position:fixed;inset:0;background:rgba(20,10,40,.55);display:grid;place-items:center;padding:16px;z-index:20}
+.dlg .card{width:min(460px,100%);margin:0;max-height:90vh;overflow:auto}
+.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--grape);color:#fff;border:3px solid var(--line);border-radius:999px;padding:10px 18px;font-weight:900;box-shadow:4px 4px 0 var(--line);z-index:30}
+.people{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px}
+.people button{border:3px solid var(--line);border-radius:16px;background:var(--soft);padding:12px;font-weight:900;cursor:pointer;min-height:52px}
+</style>
+<div id="dlg" class="dlg hidden" role="dialog" aria-modal="true"><div class="card" id="dlgBody"></div></div>
+<div id="toast" class="toast hidden" role="status"></div>
+
+<style>
+.list>*+*{border-top:2.5px dashed light-dark(#d9c9e6,#4a3a66);padding-top:12px;margin-top:12px}
+.st{display:inline-block;padding:2px 10px;border-radius:999px;border:2.5px solid var(--line);font-weight:900;font-size:13px}
+.st.voy{background:var(--lime);color:#1b1230}.st.talvez{background:var(--sun);color:#1b1230}.st.no{background:#ff8a8a;color:#1b1230}.st.nada{background:var(--soft)}
+.seg{display:flex;flex-wrap:wrap;gap:8px}
+.seg button{border:3px solid var(--line);border-radius:999px;padding:8px 14px;background:var(--card);font-weight:900;cursor:pointer;min-height:44px}
+.seg button.on{background:var(--pink);color:#fff;box-shadow:3px 3px 0 var(--line)}
+.opt{border:3px solid var(--line);border-radius:18px;padding:14px;margin-top:12px;background:var(--soft)}
+.opt h3{font-size:22px}
+.args{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:10px}
+.args .col{background:var(--card);border:2.5px solid var(--line);border-radius:14px;padding:10px}
+.args ul{margin:6px 0 0;padding-left:18px}.args li{margin-bottom:4px}
+@media(max-width:600px){.args{grid-template-columns:1fr}}
+.tally{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.note{background:var(--card);border:2.5px solid var(--line);border-radius:14px;padding:8px 12px;margin-top:8px}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:12px;margin-top:12px}
+.sticker{border:3px solid var(--line);border-radius:16px;padding:12px;box-shadow:3px 3px 0 var(--line);background:#fff3a6;color:#1b1230;transform:rotate(var(--r,0deg));display:flex;flex-direction:column;gap:8px}
+.sticker.hate{background:#d9ccff}
+.sticker p{margin:0;font-weight:800;overflow-wrap:anywhere}
+.sticker .row{justify-content:space-between}
+.money{font-family:"Lilita One",sans-serif;font-size:clamp(34px,8vw,48px);white-space:nowrap}
+.tbl{width:100%;border-collapse:collapse;margin-top:8px}.tbl td,.tbl th{padding:8px 6px;border-bottom:2px dashed light-dark(#d9c9e6,#4a3a66);text-align:left}
+.tbl .n{text-align:right;white-space:nowrap}
+.agenda li{list-style:none;display:grid;grid-template-columns:7.5em minmax(0,1fr) auto;gap:10px;align-items:start;padding:8px 0;border-bottom:2px dashed light-dark(#d9c9e6,#4a3a66)}
+.agenda ul{padding:0;margin:8px 0 0}
+.agenda .t{font-family:"Lilita One",sans-serif;font-size:18px;white-space:nowrap}
+.x{border:0;background:none;cursor:pointer;font-weight:900;color:var(--mute);min-height:32px;min-width:32px}
+.meter{display:flex;height:22px;border:3px solid var(--line);border-radius:999px;overflow:hidden;margin-top:6px}
+.meter i{display:block;height:100%}
+</style>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script>
+{
+/* ===== Configuración: datos públicos de Supabase ===== */
+const SUPABASE_URL = "";
+const SUPABASE_KEY = "";
+
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=>Math.random().toString(36).slice(2,9)+Date.now().toString(36).slice(-3);
+const slugify=s=>s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,30)||'evento';
+const ls={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+const fmt=n=>new Intl.NumberFormat('es-AR',{maximumFractionDigits:0}).format(Math.round(n||0));
+const todayStr=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const parseDay=s=>{if(!s)return null;const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const dayLabel=s=>{const d=parseDay(s);return d?d.toLocaleDateString('es-AR',{weekday:'short',day:'numeric',month:'short'}):''};
+const safeUrl=u=>/^https:\/\//i.test(u||'')?u:'';
+function toast(t){const e=$('#toast');e.textContent=t;e.classList.remove('hidden');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.add('hidden'),2400)}
+function openDlg(html){$('#dlgBody').innerHTML=html;$('#dlg').classList.remove('hidden')}
+function closeDlg(){$('#dlg').classList.add('hidden')}
+$('#dlg').addEventListener('click',e=>{if(e.target.id==='dlg'&&me)closeDlg()});
+
+const TPL={
+ despedida:{n:'Despedida de soltera',dec:['Alojamiento','Cena de la noche','Regalo'],top:['Comida','Movilidad','Actividades','Vestimenta','Pronóstico'],board:true},
+ cumple:{n:'Cumpleaños sorpresa',dec:['Lugar','Regalo'],top:['Comida','Bebida','Decoración','Música','Invitados'],board:true},
+ viaje:{n:'Viaje',dec:['Alojamiento','Transporte','Fecha'],top:['Movilidad','Comida','Actividades','Qué llevar','Pronóstico'],board:false},
+ cena:{n:'Cena o encuentro',dec:['Fecha','Lugar'],top:['Comida','Movilidad','Vestimenta'],board:false}
+};
+
+/* ===== Almacenamiento ===== */
+let sb=null;
+try{if(SUPABASE_URL&&SUPABASE_KEY&&window.supabase)sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY)}catch(e){sb=null}
+let mem=[];try{mem=JSON.parse(ls.get('mision_demo')||'[]')}catch(e){mem=[]}
+const saveMem=()=>ls.set('mision_demo',JSON.stringify(mem));
+const DB={
+ async all(ev){if(sb){const{data,error}=await sb.from('items').select('*').eq('event',ev);if(error)throw error;return data}return mem.filter(r=>r.event===ev)},
+ async events(){if(sb){const{data,error}=await sb.from('items').select('*').eq('kind','event').order('updated_at',{ascending:false}).limit(40);if(error)throw error;return data}return mem.filter(r=>r.kind==='event')},
+ async put(row){row.updated_at=new Date().toISOString();if(sb){const{error}=await sb.from('items').upsert(row);if(error)throw error;return}const i=mem.findIndex(r=>r.id===row.id);if(i>=0)mem[i]=row;else mem.push(row);saveMem()},
+ async del(id){if(sb){const{error}=await sb.from('items').delete().eq('id',id);if(error)throw error;return}mem=mem.filter(r=>r.id!==id);saveMem()}
+};
+if(!sb)$('#demoNote').classList.remove('hidden');
+
+/* ===== Estado ===== */
+const EV=new URLSearchParams(location.search).get('e');
+let rows=[],me=null,tab=(location.hash||'#inicio').slice(1),ev=null,sig='';
+const rid=k=>EV+':'+k;
+const K=k=>rows.filter(r=>r.kind===k).map(r=>({...r.data,id:r.id,_t:r.updated_at}));
+async function save(kind,id,data){const row={id,event:EV,kind,data};await DB.put(row);const i=rows.findIndex(r=>r.id===id);if(i>=0)rows[i]=row;else rows.push(row);render()}
+async function remove(id){await DB.del(id);rows=rows.filter(r=>r.id!==id);render()}
+async function guard(fn){try{await fn()}catch(e){console.error(e);toast('No se pudo guardar. Probá de nuevo.')}}
+
+/* ===== Pantalla sin evento: crear ===== */
+if(!EV){
+ $('#home').classList.remove('hidden');
+ $('#nTpl').innerHTML=Object.entries(TPL).map(([k,t])=>`<option value="${k}">${esc(t.n)}</option>`).join('');
+ $('#newEv').addEventListener('submit',e=>{e.preventDefault();guard(async()=>{
+  const name=$('#nName').value.trim(),tpl=$('#nTpl').value,t=TPL[tpl];
+  const id=slugify(name)+'-'+uid().slice(0,4);
+  const people=[...new Set($('#nPeople').value.split(/[,\n]/).map(s=>s.trim()).filter(Boolean))];
+  const org=$('#nOrg').value.trim();if(!people.includes(org))people.unshift(org);
+  await DB.put({id:id+':event',event:id,kind:'event',data:{name,tpl,honoree:$('#nHon').value.trim(),date:$('#nDate').value,place:$('#nPlace').value.trim(),organizer:org,people,topics:t.top,board:t.board,usd:1450}});
+  for(const[n,d]of t.dec.entries())await DB.put({id:id+':dec:'+uid(),event:id,kind:'dec',data:{n,title:d,deadline:'',tiebreak:'Decide la organizadora',planb:'',status:'abierta'}});
+  ls.set('mision_me_'+id,org);
+  location.href='?e='+encodeURIComponent(id);
+ })});
+ DB.events().then(list=>{
+  const el=$('#evList');
+  el.innerHTML=list.length?`<h2 style="font-size:26px">Eventos</h2><div class="list" style="margin-top:10px">${list.map(r=>`<div class="row" style="justify-content:space-between"><div><strong>${esc(r.data.name)}</strong><div class="muted">${esc(dayLabel(r.data.date))} ${esc(r.data.place||'')}</div></div><a class="btn s sm" href="?e=${encodeURIComponent(r.event)}">Abrir</a></div>`).join('')}</div>`:'<p class="muted" style="margin:0">Todavía no hay eventos. Creá el primero arriba.</p>';
+ }).catch(()=>{$('#evList').innerHTML='<p class="muted" style="margin:0">No se pudo cargar la lista de eventos.</p>'});
+}
+
+/* ===== Cálculos ===== */
+function calc(){
+ ev=(rows.find(r=>r.kind==='event')||{}).data||null;
+ if(!ev)return null;
+ const rs=K('rsvp'),byP=Object.fromEntries(rs.map(r=>[r.person,r]));
+ const going=ev.people.filter(p=>byP[p]?.st==='voy');
+ const maybe=ev.people.filter(p=>byP[p]?.st==='talvez');
+ const voters=(going.length+maybe.length)?[...going,...maybe]:ev.people;
+ const costs=K('cost'),usd=+ev.usd||1;
+ const total=costs.reduce((s,c)=>s+(+c.amount||0)*(c.cur==='USD'?usd:1),0);
+ const heads=Math.max(ev.people.filter(p=>byP[p]?.st!=='no').length,1);
+ const decs=K('dec').sort((a,b)=>((a.n??99)-(b.n??99))||(a._t>b._t?1:-1));
+ const opts=K('opt'),args=K('arg'),votes=K('vote');
+ const D=decs.map(d=>{
+  const o=opts.filter(x=>x.dec===d.id).map(x=>({...x,pro:args.filter(a=>a.opt===x.id&&a.side==='pro'),con:args.filter(a=>a.opt===x.id&&a.side==='contra')}));
+  const v=votes.filter(x=>x.dec===d.id&&voters.includes(x.person));
+  const ready=o.length>=2&&o.every(x=>x.pro.length&&x.con.length);
+  const open=d.status!=='cerrada'&&(ready||d.force);
+  const late=d.deadline&&todayStr()>d.deadline;
+  const reveal=d.status==='cerrada'||late||(v.length>=voters.length&&voters.length>0);
+  const score=o.map(x=>({id:x.id,name:x.name,fav:v.filter(y=>y.fav===x.id).length,out:v.filter(y=>y.out===x.id).length})).sort((a,b)=>(b.fav-b.out)-(a.fav-a.out));
+  return{...d,o,v,ready,open,late,reveal,score,missing:voters.length-v.length,mine:v.find(x=>x.person===me)};
+ });
+ const rsvpDone=ev.people.filter(p=>byP[p]?.st).length;
+ const closed=D.filter(d=>d.status==='cerrada').length;
+ const steps=ev.people.length+D.length,done=rsvpDone+closed;
+ return{rs,byP,going,maybe,voters,costs,total,usd,heads,per:total/heads,D,rsvpDone,closed,pct:steps?Math.round(done/steps*100):0,isOrg:me===ev.organizer};
+}
+
+/* ===== Render ===== */
+const TABS=[['inicio','Inicio'],['quienes','Quiénes van'],['decisiones','Decisiones'],['plata','Plata'],['tablero','Tablero'],['temas','Temas'],['agenda','Agenda']];
+function render(){
+ const c=calc();if(!c){$('#view').innerHTML='<div class="card"><p>No encontramos este evento. Revisá el link.</p><a class="btn" href="?">Ir al inicio</a></div>';$('#progTxt').textContent='';return}
+ document.title=ev.name;
+ $('#evTitle').textContent=ev.name;
+ $('#evSub').textContent=[ev.honoree&&('Para '+ev.honoree),ev.place,ev.date&&dayLabel(ev.date)].filter(Boolean).join(' · ');
+ const dd=ev.date?Math.ceil((parseDay(ev.date)-parseDay(todayStr()))/864e5):null;
+ $('#countBox').classList.toggle('hidden',dd===null||dd<0);$('#countN').textContent=dd===0?'¡Hoy!':dd;
+ const left=c.D.length-c.closed,noR=ev.people.length-c.rsvpDone;
+ $('#progTxt').textContent=left||noR?`Misión al ${c.pct}%: faltan ${left} decision${left===1?'':'es'} y ${noR} respuesta${noR===1?'':'s'}`:'¡Misión cumplida! Todo decidido';
+ $('#progBar').style.width=c.pct+'%';
+ $('#meBox').innerHTML=me?`<span class="chip">Sos ${esc(me)}${c.isOrg?' · organizadora':''}</span><button class="btn w sm" data-act="who">Cambiar</button><button class="btn s sm" data-act="share">Copiar link del evento</button>`:'';
+ const tabs=TABS.filter(t=>t[0]!=='tablero'||ev.board);
+ if(!tabs.some(t=>t[0]===tab))tab='inicio';
+ $('#tabs').innerHTML=tabs.map(([k,n])=>`<button role="tab" aria-selected="${k===tab}" data-tab="${k}">${k==='tablero'?esc('Tablero de '+(ev.honoree||'intereses')):n}</button>`).join('');
+ $('#view').innerHTML=(V[tab]||V.inicio)(c);
+}
+const by=p=>`<span class="muted">· ${esc(p)}</span>`;
+const V={};
+
+V.inicio=c=>{
+ const mine=[];
+ if(!c.byP[me]?.st)mine.push('Contá si vas en <b>Quiénes van</b>.');
+ c.D.filter(d=>d.open&&!d.mine).forEach(d=>mine.push(`Votá <b>${esc(d.title)}</b>.`));
+ c.D.filter(d=>!d.open&&d.status!=='cerrada').forEach(d=>mine.push(`Sumá argumentos en <b>${esc(d.title)}</b> para que se abra la votación.`));
+ return `<div class="card"><h2 style="font-size:28px">Tu parte</h2>${mine.length?`<ul>${mine.map(m=>`<li>${m}</li>`).join('')}</ul>`:'<p>Estás al día. ¡Gracias!</p>'}</div>
+ <div class="card"><h2 style="font-size:28px">Cómo vamos</h2><div class="list" style="margin-top:10px">
+ <div><strong>${c.going.length} van</strong>, ${c.maybe.length} tal vez, ${ev.people.length-c.rsvpDone} sin responder.</div>
+ ${c.D.map(d=>`<div class="row" style="justify-content:space-between"><span><b>${esc(d.title)}</b></span><span class="chip">${d.status==='cerrada'?'Decidido: '+esc((d.o.find(o=>o.id===d.winner)||{}).name||'listo'):d.open?(d.missing?`Faltan ${d.missing} voto${d.missing===1?'':'s'}`:'Votaron todas'):`${d.o.length} opcion${d.o.length===1?'':'es'}, juntando argumentos`}</span></div>`).join('')}
+ <div><strong>$${fmt(c.per)} por cabeza</strong> <span class="muted">(entre ${c.heads}, sin contar las que no van)</span></div></div>
+ <div class="row" style="margin-top:14px"><button class="btn g" data-act="wa">Copiar resumen para WhatsApp</button></div></div>
+ ${c.isOrg?`<div class="card"><h2 style="font-size:24px">Ajustes (solo organizadora)</h2><form data-form="ev">
+ <label>Nombre</label><input name="name" value="${esc(ev.name)}" required>
+ <div class="row" style="align-items:start"><div style="flex:1 1 180px"><label>Fecha</label><input type="date" name="date" value="${esc(ev.date)}"></div><div style="flex:1 1 180px"><label>Lugar</label><input name="place" value="${esc(ev.place)}"></div></div>
+ <div class="row" style="align-items:start"><div style="flex:1 1 180px"><label>Para quién</label><input name="honoree" value="${esc(ev.honoree)}"></div><div style="flex:1 1 180px"><label>Dólar a usar (ARS)</label><input type="number" name="usd" value="${esc(ev.usd)}"></div></div>
+ <label>Participantes</label><textarea name="people">${esc(ev.people.join(', '))}</textarea>
+ <label><input type="checkbox" name="board" ${ev.board?'checked':''} style="width:auto"> Mostrar tablero de intereses</label>
+ <div class="row" style="margin-top:12px"><button class="btn">Guardar</button></div></form></div>`:''}`;
+};
+
+V.quienes=c=>{
+ const r=c.byP[me]||{};
+ const g={tranqui:0,salida:0,fiesta:0};c.rs.forEach(x=>{if(g[x.ganas]!==undefined)g[x.ganas]++});const gt=g.tranqui+g.salida+g.fiesta;
+ const topes=c.rs.filter(x=>+x.tope>0&&x.st!=='no'),under=topes.filter(x=>+x.tope<c.per).length;
+ return `<div class="card"><h2 style="font-size:28px">¿Vas, ${esc(me)}?</h2>
+ <div class="seg" style="margin-top:12px">${[['voy','¡Voy!'],['talvez','Tal vez'],['no','No puedo']].map(([k,n])=>`<button class="${r.st===k?'on':''}" data-act="st" data-v="${k}">${n}</button>`).join('')}</div>
+ ${r.st&&r.st!=='voy'?`<form data-form="why" style="margin-top:12px"><label>¿Qué tipo de motivo?</label>
+ <div class="seg">${[['fijo','Algo fijo (trabajo, hijos, salud, viaje)'],['pref','Preferencia o comodidad']].map(([k,n])=>`<label class="chip" style="margin:0;cursor:pointer"><input type="radio" name="reason" value="${k}" ${r.reason===k?'checked':''} style="width:auto"> ${n}</label>`).join('')}</div>
+ <label>Contale a la organizadora (solo lo ve ella)</label><textarea name="why" placeholder="Opcional">${esc(r.why||'')}</textarea>
+ <div class="row" style="margin-top:10px"><button class="btn sm">Guardar motivo</button></div></form>`:''}
+ <label style="margin-top:16px">Termómetro de ganas</label>
+ <div class="seg">${[['tranqui','Tranqui: pile y charla'],['salida','Salida: cena y algo más'],['fiesta','Fiesta: hasta que salga el sol']].map(([k,n])=>`<button class="${r.ganas===k?'on':''}" data-act="ganas" data-v="${k}">${n}</button>`).join('')}</div>
+ <form data-form="tope" style="margin-top:6px"><label>¿Hasta cuánto podés gastar? (secreto, nadie ve tu número)</label>
+ <div class="row"><input type="number" name="tope" min="0" step="1000" value="${esc(r.tope||'')}" placeholder="Ej: 60000" style="flex:1 1 160px"><button class="btn sm">Guardar</button></div></form></div>
+ <div class="card"><h2 style="font-size:26px">El grupo</h2>
+ <table class="tbl"><tbody>${ev.people.map(p=>{const x=c.byP[p]||{};return `<tr><td><b>${esc(p)}</b></td><td><span class="st ${x.st||'nada'}">${{voy:'Va',talvez:'Tal vez',no:'No puede'}[x.st]||'Sin responder'}</span></td><td class="muted">${x.st&&x.st!=='voy'&&x.reason?(x.reason==='fijo'?'Motivo fijo':'Preferencia'):''}${c.isOrg&&x.why?`<div>${esc(x.why)}</div>`:''}</td></tr>`}).join('')}</tbody></table>
+ <label style="margin-top:14px">Ganas del grupo</label>
+ ${gt?`<div class="meter"><i style="width:${g.tranqui/gt*100}%;background:var(--sky)"></i><i style="width:${g.salida/gt*100}%;background:var(--sun)"></i><i style="width:${g.fiesta/gt*100}%;background:var(--pink)"></i></div><div class="muted">Tranqui ${g.tranqui} · Salida ${g.salida} · Fiesta ${g.fiesta}</div>`:'<div class="muted">Nadie marcó todavía.</div>'}
+ <label style="margin-top:14px">Semáforo de presupuesto</label>
+ <div class="note">${!topes.length?'Nadie cargó su tope todavía.':!c.total?'Cargá gastos en Plata para comparar.':under?`🔴 A ${under===1?'alguna':'algunas'} no le${under===1?'':'s'} entra el plan de $${fmt(c.per)} por cabeza. Conviene buscar algo más barato.`:`🟢 A todas las que respondieron (${topes.length}) les entra el plan de $${fmt(c.per)} por cabeza.`}</div></div>`;
+};
+
+V.decisiones=c=>`${c.D.map(d=>decCard(d,c)).join('')}
+ <div class="card"><h2 style="font-size:24px">Nueva decisión</h2><form data-form="dec"><label>¿Qué hay que decidir?</label><input name="title" required placeholder="Ej: Alojamiento">
+ <div class="row" style="align-items:start"><div style="flex:1 1 180px"><label>Votar hasta</label><input type="date" name="deadline"></div><div style="flex:1 1 180px"><label>Si hay empate</label><input name="tiebreak" value="Decide la organizadora"></div></div>
+ <div class="row" style="margin-top:12px"><button class="btn">Agregar</button></div></form></div>`;
+
+function decCard(d,c){
+ const win=d.o.find(o=>o.id===d.winner);
+ const state=d.status==='cerrada'?`<span class="chip" style="background:var(--lime);color:#1b1230">Decidido: ${esc(win?win.name:'listo')}</span>`:d.open?`<span class="chip">Votación abierta${d.missing?` · faltan ${d.missing} voto${d.missing===1?'':'s'}`:''}</span>`:`<span class="chip">Juntando argumentos</span>`;
+ return `<div class="card"><div class="row" style="justify-content:space-between"><h2 style="font-size:28px">${esc(d.title)}</h2>${state}</div>
+ <div class="muted" style="margin-top:6px">${d.deadline?`Votar hasta el ${esc(dayLabel(d.deadline))}. `:''}Empate: ${esc(d.tiebreak||'sin regla')}.${d.planb?` Plan B: ${esc(d.planb)}.`:''}</div>
+ ${!d.open&&d.status!=='cerrada'?`<div class="note">La votación se abre cuando hay al menos 2 opciones y cada una tiene un argumento a favor y uno en contra.${c.isOrg?' <button class="btn w sm" data-act="force" data-id="'+esc(d.id)+'">Abrir igual</button>':''}</div>`:''}
+ ${d.o.map(o=>optBox(o,d,c)).join('')||'<p class="muted">Todavía no hay opciones.</p>'}
+ ${d.status!=='cerrada'?`<details style="margin-top:12px"><summary class="btn w sm" style="display:inline-flex;list-style:none">+ Proponer opción</summary><form data-form="opt" data-dec="${esc(d.id)}" style="margin-top:8px">
+ <label>Nombre</label><input name="name" required placeholder="Ej: Depto con pileta en Villa Morra">
+ <label>Link (opcional)</label><input name="link" type="url" placeholder="https://">
+ <div class="row" style="align-items:start"><div style="flex:1 1 120px"><label>Precio total</label><input name="price" type="number" min="0"></div><div style="flex:0 1 110px"><label>Moneda</label><select name="cur"><option>ARS</option><option>USD</option></select></div><div style="flex:1 1 120px"><label>Capacidad</label><input name="cap" placeholder="5 personas"></div></div>
+ <label>Detalles</label><textarea name="notes" placeholder="Pileta, ubicación, cancelación gratis…"></textarea>
+ <div class="row" style="margin-top:10px"><button class="btn">Agregar opción</button></div></form></details>`:''}
+ ${d.open&&d.o.length?voteBox(d):''}
+ ${d.reveal&&d.v.length?`<label style="margin-top:14px">Resultado</label><div class="tally">${d.score.map(s=>`<span class="chip">${esc(s.name)}: ❤ ${s.fav} · ✕ ${s.out}</span>`).join('')}</div>
+ <div class="list" style="margin-top:8px">${d.v.filter(v=>v.why).map(v=>`<div><b>${esc(v.person)}:</b> ${esc(v.why)}</div>`).join('')}</div>`:d.open&&d.v.length?`<div class="note">Los votos se muestran cuando votan todas${d.deadline?' o vence el plazo':''}.</div>`:''}
+ ${c.isOrg&&d.status!=='cerrada'&&d.o.length?`<form data-form="close" data-id="${esc(d.id)}" style="margin-top:14px"><label>Cerrar decisión con</label><div class="row"><select name="winner" style="flex:1 1 200px">${d.o.map(o=>`<option value="${esc(o.id)}">${esc(o.name)}</option>`).join('')}</select><button class="btn g sm">Cerrar</button></div><label>Plan B (opcional)</label><input name="planb" value="${esc(d.planb||'')}"></form>`:''}
+ ${c.isOrg&&d.status==='cerrada'?`<div class="row" style="margin-top:12px"><button class="btn w sm" data-act="reopen" data-id="${esc(d.id)}">Reabrir</button></div>`:''}
+ </div>`;
+}
+function optBox(o,d,c){
+ const link=safeUrl(o.link);
+ const pp=+o.price?((+o.price)*(o.cur==='USD'?c.usd:1))/c.heads:0;
+ const col=(side,list,lbl)=>`<div class="col"><b>${lbl}</b><ul>${list.map(a=>`<li>${esc(a.text)} ${by(a.by)}${a.by===me?` <button class="x" aria-label="Borrar" data-act="del" data-id="${esc(a.id)}">✕</button>`:''}</li>`).join('')||'<li class="muted">Nadie todavía</li>'}</ul>
+ ${d.status!=='cerrada'?`<form data-form="arg" data-opt="${esc(o.id)}" data-side="${side}" class="row" style="margin-top:6px"><input name="text" required placeholder="${side==='pro'?'Me gusta porque…':'No me convence porque…'}" style="flex:1 1 140px"><button class="btn sm ${side==='pro'?'g':'w'}">+</button></form>`:''}</div>`;
+ return `<div class="opt"><div class="row" style="justify-content:space-between"><h3>${d.winner===o.id?'🏆 ':''}${esc(o.name)}</h3>${o.by===me&&d.status!=='cerrada'?`<button class="x" aria-label="Borrar opción" data-act="delopt" data-id="${esc(o.id)}">✕</button>`:''}</div>
+ <div class="row" style="margin-top:6px">${+o.price?`<span class="chip">${o.cur==='USD'?'US$':'$'}${fmt(o.price)} total</span><span class="chip">≈ $${fmt(pp)} c/u</span>`:''}${o.cap?`<span class="chip">${esc(o.cap)}</span>`:''}${link?`<a class="chip" href="${esc(link)}" target="_blank" rel="noopener">Ver link ↗</a>`:''}</div>
+ ${o.notes?`<p style="margin:8px 0 0">${esc(o.notes)}</p>`:''}<div class="muted">Propuesta por ${esc(o.by)}</div>
+ <div class="args">${col('pro',o.pro,'A favor')}${col('contra',o.con,'En contra')}</div></div>`;
+}
+function voteBox(d){
+ const m=d.mine||{};
+ const sel=(n,l)=>`<label>${l}</label><select name="${n}"><option value="">—</option>${d.o.map(o=>`<option value="${esc(o.id)}" ${m[n]===o.id?'selected':''}>${esc(o.name)}</option>`).join('')}</select>`;
+ return `<form data-form="vote" data-dec="${esc(d.id)}" class="opt" style="background:var(--card)"><h3>Tu voto ${m.fav?'✓':''}</h3>
+ <div class="row" style="align-items:start"><div style="flex:1 1 180px">${sel('fav','❤ Mi favorita')}</div><div style="flex:1 1 180px">${sel('out','✕ La que descarto')}</div></div>
+ <label>¿Por qué?</label><input name="why" value="${esc(m.why||'')}" placeholder="Se muestra junto con el resultado">
+ <div class="row" style="margin-top:10px"><button class="btn p">${m.fav?'Cambiar voto':'Votar'}</button></div></form>`;
+}
+
+V.plata=c=>`<div class="card"><h2 style="font-size:24px">Por cabeza</h2><div class="money">$${fmt(c.per)}</div>
+ <div class="muted">Total $${fmt(c.total)} dividido entre ${c.heads} (todas menos las que dijeron que no). Dólar a $${fmt(c.usd)}.</div>
+ <table class="tbl"><tbody>${c.costs.map(x=>`<tr><td>${esc(x.name)} ${by(x.by)}</td><td class="n">${x.cur==='USD'?'US$':'$'}${fmt(x.amount)}</td><td class="n">$${fmt((+x.amount)*(x.cur==='USD'?c.usd:1)/c.heads)} c/u</td><td><button class="x" aria-label="Borrar" data-act="del" data-id="${esc(x.id)}">✕</button></td></tr>`).join('')||'<tr><td class="muted">Sin gastos cargados.</td></tr>'}</tbody></table>
+ <form data-form="cost" style="margin-top:10px"><div class="row" style="align-items:end"><div style="flex:2 1 180px"><label>Gasto</label><input name="name" required placeholder="Nafta ida y vuelta"></div><div style="flex:1 1 110px"><label>Monto total</label><input name="amount" type="number" min="0" required></div><div style="flex:0 1 100px"><label>Moneda</label><select name="cur"><option>ARS</option><option>USD</option></select></div><button class="btn">Sumar</button></div></form>
+ <p class="muted">Los montos son totales del grupo; la app los divide sola. Al cerrar una decisión con precio, se suma acá.</p></div>`;
+
+V.tablero=c=>{
+ const cards=K('card').sort((a,b)=>(b.plus||[]).length-(a.plus||[]).length||(a._t<b._t?1:-1));
+ return `<div class="card"><h2 style="font-size:28px">¿Qué le gusta a ${esc(ev.honoree||'la homenajeada')}?</h2>
+ <p>Poné acá todo lo que creas que le puede gustar: música, objetos, ropa, lugares, eventos, personas… y también lo que odia y detesta. Con esto vamos a decidir y personalizar ${esc(ev.name)}.</p>
+ <form data-form="card"><textarea name="text" required placeholder="Ej: le encanta el sushi, odia madrugar…"></textarea>
+ <div class="row" style="margin-top:8px"><div class="seg"><label class="chip" style="margin:0;cursor:pointer"><input type="radio" name="kind" value="like" checked style="width:auto"> Le gusta</label><label class="chip" style="margin:0;cursor:pointer"><input type="radio" name="kind" value="hate" style="width:auto"> Lo odia</label></div>
+ <select name="tag" style="flex:1 1 140px;width:auto"><option value="">Etiqueta (opcional)</option>${['Música','Comida','Bebida','Ropa','Objeto','Lugar','Plan','Persona','Otro'].map(t=>`<option>${t}</option>`).join('')}</select><button class="btn p">Pegar</button></div></form></div>
+ <div class="cards">${cards.map((x,i)=>`<div class="sticker ${x.kind==='hate'?'hate':''}" style="--r:${[-2,1.5,-1,2][i%4]}deg"><div class="row"><span class="st">${x.kind==='hate'?'Lo odia':'Le gusta'}</span>${x.tag?`<span class="muted" style="color:#4a3f5c">${esc(x.tag)}</span>`:''}</div><p>${esc(x.text)}</p>
+ <div class="row"><span style="font-size:13px;color:#4a3f5c">de ${esc(x.by)}</span><span class="row" style="gap:4px"><button class="btn sm ${(x.plus||[]).includes(me)?'p':'w'}" data-act="plus" data-id="${esc(x.id)}">¡Sí, re! ${(x.plus||[]).length||''}</button>${x.by===me?`<button class="x" aria-label="Borrar" data-act="del" data-id="${esc(x.id)}">✕</button>`:''}</span></div></div>`).join('')}</div>`;
+};
+
+V.temas=c=>{
+ const notes=K('tn');
+ return (ev.topics||[]).map(t=>`<div class="card"><h2 style="font-size:24px">${esc(t)}</h2>
+ <div class="list" style="margin-top:8px">${notes.filter(n=>n.topic===t).map(n=>`<div class="row" style="justify-content:space-between"><span>${esc(n.text)} ${by(n.by)}</span>${n.by===me?`<button class="x" aria-label="Borrar" data-act="del" data-id="${esc(n.id)}">✕</button>`:''}</div>`).join('')}</div>
+ <form data-form="tn" data-topic="${esc(t)}" class="row" style="margin-top:10px"><input name="text" required placeholder="Agregar nota" style="flex:1 1 200px"><button class="btn sm">+</button></form></div>`).join('')+
+ `<div class="card"><form data-form="topic" class="row"><input name="t" required placeholder="Nuevo tema (ej: Regalo)" style="flex:1 1 200px"><button class="btn w sm">Agregar tema</button></form></div>`;
+};
+
+V.agenda=c=>{
+ const ag=K('ag').sort((a,b)=>((a.date||'')+(a.time||''))>((b.date||'')+(b.time||''))?1:-1);
+ const box=(k,title,ph)=>`<div class="card agenda"><h2 style="font-size:26px">${title}</h2><ul>${ag.filter(a=>a.list===k).map(a=>`<li><span class="t">${esc(a.date?dayLabel(a.date):'')}<br><span class="muted">${esc(a.time||'')}</span></span><span>${esc(a.text)} ${by(a.by)}</span><button class="x" aria-label="Borrar" data-act="del" data-id="${esc(a.id)}">✕</button></li>`).join('')||'<li class="muted" style="display:block">Nada cargado todavía.</li>'}</ul>
+ <form data-form="ag" data-list="${k}"><div class="row" style="align-items:end"><div style="flex:1 1 140px"><label>Día</label><input type="date" name="date"></div><div style="flex:1 1 100px"><label>Hora</label><input type="time" name="time"></div></div><label>Qué</label><div class="row"><input name="text" required placeholder="${ph}" style="flex:1 1 200px"><button class="btn sm">Agregar</button></div></form></div>`;
+ return box('org','Reuniones de organización','Merienda en lo de Pau')+box('evento','Itinerario del evento','Salida de Resistencia');
+};
+
+/* ===== Acciones ===== */
+function who(){
+ openDlg(`<h2 style="font-size:28px">¿Quién sos?</h2><p class="muted">Elegí tu nombre. Lo recordamos en este teléfono.</p><div class="people">${ev.people.map(p=>`<button data-act="iam" data-v="${esc(p)}">${esc(p)}</button>`).join('')}</div>`);
+}
+function waText(){
+ const c=calc();
+ const lines=[`*${ev.name}*${ev.date?' · '+dayLabel(ev.date):''}${ev.place?' · '+ev.place:''}`,'',`✅ Van: ${c.going.join(', ')||'nadie confirmó aún'}`];
+ if(c.maybe.length)lines.push(`🤔 Tal vez: ${c.maybe.join(', ')}`);
+ const nr=ev.people.filter(p=>!c.byP[p]?.st).length;if(nr)lines.push(`⏳ Faltan ${nr} respuesta${nr===1?'':'s'}`);
+ lines.push('');
+ c.D.forEach(d=>{const w=d.o.find(o=>o.id===d.winner);lines.push(`• ${d.title}: ${d.status==='cerrada'?'✔ '+(w?w.name:'decidido'):d.open?(d.missing?`faltan ${d.missing} votos`:'votaron todas'):'faltan argumentos'}`)});
+ if(c.total)lines.push('',`💰 $${fmt(c.per)} por cabeza`);
+ lines.push('','Entrá y opiná 👉 '+location.href.split('#')[0]);
+ return lines.join('\n');
+}
+async function copy(t){try{await navigator.clipboard.writeText(t);toast('¡Copiado!')}catch(e){openDlg(`<h2 style="font-size:24px">Copialo desde acá</h2><textarea style="min-height:200px" readonly>${esc(t)}</textarea><div class="row" style="margin-top:10px"><button class="btn" data-act="close">Listo</button></div>`)}}
+
+document.addEventListener('click',e=>{
+ const t=e.target.closest('[data-tab]');if(t){tab=t.dataset.tab;history.replaceState(null,'','#'+tab);render();scrollTo({top:$('#tabs').offsetTop-10,behavior:'smooth'});return}
+ const b=e.target.closest('[data-act]');if(!b)return;
+ const a=b.dataset.act,id=b.dataset.id,v=b.dataset.v;
+ if(a==='iam'){me=v;ls.set('mision_me_'+EV,v);closeDlg();render();return}
+ if(a==='who')return who();
+ if(a==='close')return closeDlg();
+ if(a==='share')return copy(location.href.split('#')[0]);
+ if(a==='wa')return copy(waText());
+ guard(async()=>{
+  const c=calc(),r={...(c.byP[me]||{person:me})};
+  if(a==='st'){r.st=v;await save('rsvp',rid('rsvp:'+me),r)}
+  if(a==='ganas'){r.ganas=v;await save('rsvp',rid('rsvp:'+me),r)}
+  if(a==='del'||a==='delopt'){if(a==='delopt')for(const x of K('arg').filter(x=>x.opt===id))await DB.del(x.id);await remove(id)}
+  if(a==='plus'){const x=K('card').find(x=>x.id===id);if(!x)return;const p=new Set(x.plus||[]);p.has(me)?p.delete(me):p.add(me);const{id:_i,_t,...d}=x;await save('card',id,{...d,plus:[...p]})}
+  if(a==='force'||a==='reopen'){const x=K('dec').find(x=>x.id===id);const{id:_i,_t,...d}=x;await save('dec',id,a==='force'?{...d,force:true}:{...d,status:'abierta',winner:''})}
+ });
+});
+document.addEventListener('submit',e=>{
+ const f=e.target.closest('form[data-form]');if(!f)return;e.preventDefault();
+ const k=f.dataset.form,F=Object.fromEntries(new FormData(f));
+ guard(async()=>{
+  const c=calc();
+  if(k==='ev'){const people=[...new Set(F.people.split(/[,\n]/).map(s=>s.trim()).filter(Boolean))];await save('event',rid('event'),{...ev,name:F.name,date:F.date,place:F.place,honoree:F.honoree,usd:+F.usd||1,people,board:!!F.board});toast('Guardado')}
+  if(k==='why'){await save('rsvp',rid('rsvp:'+me),{...(c.byP[me]||{person:me}),reason:F.reason||'',why:F.why});toast('Guardado')}
+  if(k==='tope'){await save('rsvp',rid('rsvp:'+me),{...(c.byP[me]||{person:me}),tope:+F.tope||0});toast('Guardado, es secreto')}
+  if(k==='dec')await save('dec',rid('dec:'+uid()),{n:50+c.D.length,title:F.title,deadline:F.deadline,tiebreak:F.tiebreak,planb:'',status:'abierta'});
+  if(k==='opt')await save('opt',rid('opt:'+uid()),{dec:f.dataset.dec,name:F.name,link:F.link,price:+F.price||0,cur:F.cur,cap:F.cap,notes:F.notes,by:me});
+  if(k==='arg')await save('arg',rid('arg:'+uid()),{opt:f.dataset.opt,side:f.dataset.side,text:F.text,by:me});
+  if(k==='vote'){if(!F.fav)return toast('Elegí tu favorita');if(F.fav===F.out)return toast('La favorita y la descartada tienen que ser distintas');await save('vote',rid('vote:'+f.dataset.dec+':'+me),{dec:f.dataset.dec,person:me,fav:F.fav,out:F.out,why:F.why});toast('¡Voto guardado!')}
+  if(k==='close'){const x=K('dec').find(x=>x.id===f.dataset.id);const{id:_i,_t,...d}=x;await save('dec',x.id,{...d,status:'cerrada',winner:F.winner,planb:F.planb});const o=K('opt').find(o=>o.id===F.winner);if(o&&+o.price)await save('cost',rid('cost:'+uid()),{name:d.title+': '+o.name,amount:+o.price,cur:o.cur,by:me});toast('Decisión cerrada')}
+  if(k==='cost')await save('cost',rid('cost:'+uid()),{name:F.name,amount:+F.amount||0,cur:F.cur,by:me});
+  if(k==='card')await save('card',rid('card:'+uid()),{text:F.text,kind:F.kind,tag:F.tag,by:me,plus:[]});
+  if(k==='tn')await save('tn',rid('tn:'+uid()),{topic:f.dataset.topic,text:F.text,by:me});
+  if(k==='topic')await save('event',rid('event'),{...ev,topics:[...(ev.topics||[]),F.t.trim()]});
+  if(k==='ag')await save('ag',rid('ag:'+uid()),{list:f.dataset.list,date:F.date,time:F.time,text:F.text,by:me});
+ });
+});
+
+/* ===== Carga y sincronización ===== */
+async function load(first){
+ try{
+  const data=await DB.all(EV);const s=JSON.stringify(data.map(r=>[r.id,r.updated_at]).sort());
+  $('#syncTxt').textContent=sb?'En vivo':'';
+  if(s===sig&&!first)return;sig=s;rows=data;
+  const typing=document.activeElement&&document.activeElement.closest('#view')&&/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName);
+  if(!typing||first)render();
+  if(first&&ev&&(!me||!ev.people.includes(me)))who();
+ }catch(e){console.error(e);$('#syncTxt').textContent='Sin conexión, reintentando…';if(first)$('#view').innerHTML='<div class="card"><p>No se pudo cargar el evento. Revisá la conexión y recargá.</p></div>'}
+}
+if(EV){
+ $('#app').classList.remove('hidden');me=ls.get('mision_me_'+EV);
+ load(true);
+ setInterval(()=>{if(!document.hidden)load(false)},12000);
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)load(false)});
+}
+}
+</script>
+</body>
+</html>
