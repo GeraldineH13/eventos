@@ -280,7 +280,9 @@ function render(){
  const tabs=TABS.filter(t=>t[0]!=='tablero'||ev.board);
  if(!tabs.some(t=>t[0]===tab))tab='inicio';
  $('#tabs').innerHTML=tabs.map(([k,n])=>`<button role="tab" aria-selected="${k===tab}" data-tab="${k}">${k==='tablero'?esc('Tablero de '+(ev.honoree||'intereses')):n}</button>`).join('');
+ const openD=[...document.querySelectorAll('#view details')].map(d=>d.open);
  $('#view').innerHTML=(V[tab]||V.inicio)(c);
+ document.querySelectorAll('#view details').forEach((d,i)=>{if(openD[i])d.open=true});
 }
 const by=p=>`<span class="muted">· ${esc(p)}</span>`;
 const V={};
