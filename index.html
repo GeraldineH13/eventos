@@ -199,6 +199,8 @@ const I={
  share:'<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 8l5-5 5 5"/><path d="M5 13v6h14v-6"/></svg>'
 };
 const RING=`<svg viewBox="0 0 120 130" aria-hidden="true"><g stroke="#1d1d1b" stroke-linejoin="round"><circle cx="60" cy="88" r="36" fill="none" stroke-width="15"/><circle cx="60" cy="88" r="36" fill="none" stroke="#ffd84d" stroke-width="8"/><path d="M44 58h32l-16 14z" fill="#ffd84d" stroke-width="4"/><path d="M38 30h44l12 14-34 28-34-28z" fill="#eafcff" stroke-width="5"/><path d="M38 30l9 14h26l9-14M26 44h68M47 44l13 28 13-28" fill="none" stroke-width="3.5"/></g><g fill="#fff" stroke="#1d1d1b" stroke-width="2"><path d="M100 14l3 7 7 3-7 3-3 7-3-7-7-3 7-3z"/><path d="M18 20l2.4 5.6 5.6 2.4-5.6 2.4L18 36l-2.4-5.6L10 28l5.6-2.4z"/></g></svg>`;
+const HEART=`<svg viewBox="0 0 120 120" aria-hidden="true"><path d="M60 104C22 80 8 58 13 37 18 16 45 11 60 32c15-21 42-16 47 5 5 21-9 43-47 67z" fill="#8ed99c" stroke="#1d1d1b" stroke-width="5" stroke-linejoin="round"/><path d="M30 34c3-7 10-10 16-8" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"/><g fill="#ffe08a" stroke="#1d1d1b" stroke-width="2.5" stroke-linejoin="round"><path d="M100 6l3.5 8.5L112 18l-8.5 3.5L100 30l-3.5-8.5L88 18l8.5-3.5z"/><path d="M14 66l2.6 6.4L23 75l-6.4 2.6L14 84l-2.6-6.4L5 75l6.4-2.6z"/><path d="M104 74l2 5 5 2-5 2-2 5-2-5-5-2 5-2z"/></g></svg>`;
+
 
 function toast(t){const e=$('#toast');e.textContent=t;e.classList.remove('hidden');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.add('hidden'),2200)}
 function confetti(){if(matchMedia('(prefers-reduced-motion:reduce)').matches)return;const c=$('#conf');c.innerHTML=Array.from({length:36},(_,i)=>`<i style="left:${Math.random()*100}%;background:${PCOL[i%PCOL.length]};animation-delay:${Math.random()*.4}s"></i>`).join('');setTimeout(()=>c.innerHTML='',2200)}
@@ -211,6 +213,7 @@ const TPL={
  viaje:{n:'Viaje',d:'Escapada o vacaciones',dec:['Alojamiento','Transporte'],top:['Movilidad','Qué llevar','Presupuesto','Pronóstico'],board:false},
  cena:{n:'Cena o encuentro',d:'Juntada simple',dec:['Fecha','Lugar'],top:['Comida','Movilidad'],board:false}
 };
+const EMB=()=>ev&&ev.tpl==='despedida'?RING:HEART;
 const DECICON=t=>/aloj|hotel|depto|dorm/i.test(t)?I.bed:/cena|comida|almuerzo|lugar|resto/i.test(t)?I.food:/regalo/i.test(t)?I.gift:I.vote;
 
 /* ===== Almacenamiento ===== */
@@ -274,7 +277,7 @@ function missions(c){
  c.D.forEach(d=>{
   if(d.status==='cerrada')M.push({k:'dec-'+d.idx,ic:DECICON(d.title),t:d.title,s:'Decidido: '+(d.winnerO?d.winnerO.name:'listo'),done:true});
   else if(!d.o.length)M.push({k:'dec-'+d.idx,ic:DECICON(d.title),t:'Proponé: '+d.title,s:'Nadie propuso nada todavía',done:false,opt:true});
-  else M.push({k:'dec-'+d.idx,ic:DECICON(d.title),t:'Elegí: '+d.title,s:`${d.o.length} opcion${d.o.length===1?'':'es'} · `+(d.myDone?(d.missing?`faltan ${d.missing} amiga${d.missing===1?'':'s'}`:'eligieron todas'):'te falta elegir'),done:d.myDone});
+  else M.push({k:'dec-'+d.idx,ic:DECICON(d.title),t:'Elegí: '+d.title,s:`${d.o.length} opcion${d.o.length===1?'':'es'} · `+(d.myDone?(d.missing?`falta${d.missing===1?"":"n"} ${d.missing} amiga${d.missing===1?'':'s'}`:'eligieron todas'):'te falta elegir'),done:d.myDone});
  });
  if(ev.board){const mine=c.cards.some(x=>x.by===me);M.push({k:'tablero',ic:I.star,t:`¿Qué le gusta a ${hon()}?`,s:`${c.cards.length} idea${c.cards.length===1?'':'s'} en el tablero`+(mine?'':' · sumá la tuya'),done:mine})}
  return M;
@@ -287,7 +290,7 @@ V.inicio=c=>{
  const M=missions(c),req=M.filter(m=>!m.opt),done=req.filter(m=>m.done).length,nextI=M.findIndex(m=>!m.done&&!m.opt);
  const dd=ev.date?Math.ceil((parseDay(ev.date)-parseDay(todayStr()))/864e5):null;
  const nx=c.itin[0];
- return `<section class="cover"><div class="ring">${RING}</div><span class="kick">${esc(TPL[ev.tpl]?.n||'Evento')}${ev.honoree?' de '+esc(ev.honoree):''}</span><h1>${esc(ev.name)}</h1>
+ return `<section class="cover"><div class="ring">${EMB()}</div><span class="kick">${esc(TPL[ev.tpl]?.n||'Evento')}${ev.honoree?' de '+esc(ev.honoree):''}</span><h1>${esc(ev.name)}</h1>
  <div class="meta">${ev.place?`<span class="chip">📍 ${esc(ev.place)}</span>`:''}${ev.date?`<span class="chip">${esc(dates())}</span>`:''}${dd!==null&&dd>=0?`<span class="count"><b>${dd===0?'¡Hoy!':dd}</b>${dd===0?'':dd===1?'día':'días'}</span>`:''}</div>
  <button class="btn w sm share" data-act="share" aria-label="Copiar invitación">${I.share}</button></section>
  <div class="sec"><span>Tus misiones</span><span>${done} de ${req.length}</span></div><div class="prog" style="margin:0 2px 12px"><i style="width:${req.length?done/req.length*100:0}%"></i></div>
@@ -316,7 +319,7 @@ function decScreen(c,d){
  const ph=o=>(o.photos||[]).map(safeUrl).filter(Boolean);
  if(!d.o.length)return bar(d.title)+`<div class="card"><h3>Todavía no hay opciones</h3><p>Sé la primera en proponer algo.</p>${propForm(d)}</div>`;
  const mr=d.mine?.r||{},open=d.status!=='cerrada';
- const head=d.status==='cerrada'?`<div class="card"><h3>Decidido</h3><p style="font-size:20px;font-weight:900;margin:6px 0 0">🏆 ${esc(d.winnerO?.name||'')}</p></div>`:`<div class="card" style="padding:14px"><b>${d.myDone?'¡Ya elegiste! Podés cambiar cuando quieras.':'Mirá todas y elegí tu favorita. Si querés, marcá la que descartás.'}</b><div class="muted">${d.missing?`Faltan ${d.missing} amiga${d.missing===1?'':'s'}. El resultado se ve cuando elijan todas${d.deadline?' o el '+esc(dL(d.deadline)):''}.`:'Eligieron todas.'}</div></div>`;
+ const head=d.status==='cerrada'?`<div class="card"><h3>Decidido</h3><p style="font-size:20px;font-weight:900;margin:6px 0 0">🏆 ${esc(d.winnerO?.name||'')}</p></div>`:`<div class="card" style="padding:14px"><b>${d.myDone?'¡Ya elegiste! Podés cambiar cuando quieras.':'Mirá todas y elegí tu favorita. Si querés, marcá la que descartás.'}</b><div class="muted">${d.missing?`Falta${d.missing===1?"":"n"} ${d.missing} amiga${d.missing===1?'':'s'}. El resultado se ve cuando elijan todas${d.deadline?' o el '+esc(dL(d.deadline)):''}.`:'Eligieron todas.'}</div></div>`;
  const cards=d.o.map(o=>{const p=ph(o),link=safeUrl(o.link),f=mr[o.id]==='love',x=mr[o.id]==='nope';
   return `<article class="co ${f?'fav':''} ${x?'out':''}"><div class="hd">${p.length?`<img class="th" src="${esc(p[0])}" alt="" loading="lazy" referrerpolicy="no-referrer">`:'<span class="th"></span>'}<div><div class="nm">${d.winner===o.id?'🏆 ':''}${f?'❤ ':''}${esc(o.name)}</div>${+o.price?`<div class="pr">$${fmt(o.pp)} <span style="font-size:14px">c/u</span></div>`:''}<div class="muted">${esc(o.cap||'')}</div></div></div>
   <details data-k="o-${esc(o.id)}"><summary>Ver fotos, detalles y opiniones (👍 ${o.pro.length} · 👎 ${o.con.length})</summary><div class="more">
@@ -328,6 +331,7 @@ function decScreen(c,d){
   <div class="muted" style="font-size:12px;margin-top:6px">Propuesta por ${esc(o.by)}${o.by===me&&open?` · <button class="x" style="min-height:0;font-size:12px" data-act="delopt" data-id="${esc(o.id)}">borrar</button>`:''}</div></div></details>
   ${open?`<div class="bt"><button class="o ${x?'on':''}" data-act="react" data-v="nope" data-id="${esc(o.id)}">✕ Descarto</button><button class="f ${f?'on':''}" data-act="react" data-v="love" data-id="${esc(o.id)}">❤ Mi favorita</button></div>`:''}</article>`}).join('');
  return bar(d.title,`<span class="step">${d.o.length} opciones</span>`)+head+`<div class="cmp">${cards}</div>
+ ${d.reveal&&d.v.length&&open&&d.score.length>1&&d.score[0].love>0&&(d.score[0].love-d.score[0].nope)===(d.score[1].love-d.score[1].nope)?`<div class="card" style="margin-top:18px;background:var(--sun)"><h3>¡Empate!</h3><p style="margin:6px 0 0;font-weight:800">${esc(d.score.filter(s=>(s.love-s.nope)===(d.score[0].love-d.score[0].nope)).map(s=>s.name).join(' y '))} quedaron iguales. Lo definen en la juntada${c.meets[0]?' del '+esc(dL(c.meets[0].date))+(c.meets[0].time?' a las '+esc(c.meets[0].time):''):''}.</p></div>`:''}
  ${d.reveal&&d.v.length?`<div class="card" style="margin-top:18px"><h3>Resultado</h3><div class="res">${d.score.map(s=>`<div class="r"><span>${esc(s.name)}</span><span>❤ ${s.love} · ✕ ${s.nope}</span><span class="b"><i style="width:${s.love/d.v.length*100}%"></i></span></div>`).join('')}</div></div>`:''}
  ${open?`<details class="acc" style="margin-top:18px"><summary>+ Proponer otra opción</summary><div class="body">${propForm(d)}</div></details>`:''}
  ${c.isOrg&&open?`<div class="card" style="margin-top:18px"><b>Organizadora: cerrar la decisión</b><form data-form="close" data-id="${esc(d.id)}" style="display:flex;gap:8px;margin-top:8px"><select name="winner">${d.score.map(s=>`<option value="${esc(s.id)}">${esc(s.name)}</option>`).join('')}</select><button class="btn sm m">Cerrar</button></form></div>`:''}
@@ -364,7 +368,7 @@ V.admin=c=>bar('Tu panel')+`<div class="card"><h3>Invitar al grupo</h3><p class=
  <details class="acc"><summary>Nueva decisión o tema</summary><div class="body"><form data-form="dec"><label class="l">Decisión</label><input name="title" required placeholder="Dónde cenamos"><label class="l">Opinar hasta</label><input type="date" name="deadline"><button class="btn full" style="margin-top:10px">Crear decisión</button></form><form data-form="topic" style="display:flex;gap:8px;margin-top:14px"><input name="t" required placeholder="Nuevo tema de info"><button class="btn sm w">+</button></form></div></details>
  <details class="acc"><summary>Motivos (solo vos)</summary><div class="body list">${ev.people.filter(p=>c.byP[p]?.st&&c.byP[p].st!=='voy').map(p=>{const x=c.byP[p];return `<div><b>${esc(p)}</b> · ${x.st==='no'?'No puede':'Tal vez'} · ${x.reason==='fijo'?'algo fijo':x.reason==='pref'?'preferencia':'sin tipo'}${x.why?`<div class="muted">${esc(x.why)}</div>`:''}</div>`}).join('')||'<div class="muted">Nadie dijo que no o tal vez.</div>'}</div></details>`;
 
-V.quien=()=>`<section class="cover" style="margin-top:20px"><div class="ring">${RING}</div><span class="kick">Te sumaron a</span><h1>${esc(ev.name)}</h1><div class="meta">${ev.place?`<span class="chip">📍 ${esc(ev.place)}</span>`:''}${ev.date?`<span class="chip">${esc(dates())}</span>`:''}</div></section>
+V.quien=()=>`<section class="cover" style="margin-top:20px"><div class="ring">${EMB()}</div><span class="kick">Te sumaron a</span><h1>${esc(ev.name)}</h1><div class="meta">${ev.place?`<span class="chip">📍 ${esc(ev.place)}</span>`:''}${ev.date?`<span class="chip">${esc(dates())}</span>`:''}</div></section>
  <div class="card"><h3 style="font-size:24px">¿Quién sos?</h3><p class="muted" style="margin:4px 0 0">Tocá tu nombre. Lo recordamos en este teléfono.</p><div class="whos">${ev.people.map(p=>`<button style="background:${pcol(p)}" data-act="iam" data-v="${esc(p)}">${esc(p)}</button>`).join('')}</div></div>`;
 
 /* ===== Render ===== */
@@ -422,7 +426,7 @@ document.addEventListener('submit',e=>{
  guard(async()=>{
   const c=calc();
   if(k==='ev'){const people=[...new Set(F.people.split(/[,\n]/).map(s=>s.trim()).filter(Boolean))];await save('event',rid('event'),{...ev,name:F.name,date:F.date,end:F.end,place:F.place,honoree:F.honoree,color:F.color,usd:+F.usd||1,people,board:!!F.board});toast('Guardado')}
-  if(k==='dec')await save('dec',rid('dec:'+uid()),{n:50+c.D.length,title:F.title,deadline:F.deadline,tiebreak:'Decide la organizadora',status:'abierta'});
+  if(k==='dec')await save('dec',rid('dec:'+uid()),{n:50+c.D.length,title:F.title,deadline:F.deadline,status:'abierta'});
   if(k==='opt'){f.closest('details')?.removeAttribute('open');const photos=String(F.photos||'').split(/\s+/).map(safeUrl).filter(Boolean).slice(0,8);const d=c.D.find(x=>x.id===f.dataset.dec);await save('opt',rid('opt:'+uid()),{dec:f.dataset.dec,name:F.name,link:F.link,price:+F.price||0,cur:F.cur,cap:F.cap,notes:F.notes,photos,by:me},true);S.i=d?d.o.length:0;toast('¡Propuesta!');render();scrollTo(0,0)}
   if(k==='close'){const x=K('dec').find(x=>x.id===f.dataset.id);await save('dec',x.id,{...strip(x),status:'cerrada',winner:F.winner},true);const o=K('opt').find(o=>o.id===F.winner);if(o&&+o.price&&!K('cost').some(z=>z.fromDec===x.id))await save('cost',rid('cost:'+uid()),{name:x.title+': '+o.name,amount:+o.price,cur:o.cur,by:me,fromDec:x.id},true);toast('¡Decidido!');confetti();render()}
   if(k==='arg')await save('arg',rid('arg:'+uid()),{opt:f.dataset.opt,side:F.side||'pro',text:F.text,by:me});
@@ -445,7 +449,7 @@ function wizard(){
  else if(W.step===2)h=`<h3 style="font-size:24px">¿Cuándo y dónde?</h3><div style="display:flex;gap:8px"><div style="flex:1"><label class="l">Desde</label><input type="date" name="date" value="${esc(W.date||'')}"></div><div style="flex:1"><label class="l">Hasta</label><input type="date" name="end" value="${esc(W.end||'')}"></div></div><label class="l">Destino</label><input name="place" value="${esc(W.place||'')}" placeholder="Asunción">${nav(1)}`;
  else if(W.step===3)h=`<h3 style="font-size:24px">Color</h3><div class="sw">${Object.entries(THEMES).map(([k,t])=>`<button type="button" class="${W.color===k?'on':''}" style="background:${t[0]}" data-w="color" data-v="${k}">${k}</button>`).join('')}</div>${nav(2)}`;
  else h=`<h3 style="font-size:24px">¿Quiénes participan?</h3><label class="l">Tu nombre</label><input name="org" required value="${esc(W.org||'')}" placeholder="Geri"><label class="l">Participantes, con coma</label><textarea name="people" required placeholder="Leti, Mane, Pau">${esc(W.people||'')}</textarea><p class="muted">Si es sorpresa, no pongas a la homenajeada.</p>${nav(3,'Crear evento')}`;
- $('#view').innerHTML=`<section class="cover"><div class="ring">${RING}</div><span class="kick">Paso ${W.step+1} de 5</span><h1>Nueva misión</h1></section><form class="card" id="wiz">${h}</form><div class="card" id="evList"><div class="muted">Cargando eventos…</div></div>`;
+ $('#view').innerHTML=`<section class="cover"><div class="ring">${EMB()}</div><span class="kick">Paso ${W.step+1} de 5</span><h1>Nueva misión</h1></section><form class="card" id="wiz">${h}</form><div class="card" id="evList"><div class="muted">Cargando eventos…</div></div>`;
  DB.events().then(list=>{const el=$('#evList');if(el)el.innerHTML=list.length?`<h3>Tus eventos</h3><div class="list" style="margin-top:8px">${list.map(r=>`<div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><div><b>${esc(r.data.name)}</b><div class="muted">${esc(r.data.place||'')} ${esc(dL(r.data.date))}</div></div><a class="btn sm m" href="?e=${encodeURIComponent(r.event)}">Abrir</a></div>`).join('')}</div>`:'<p class="muted" style="margin:0">Todavía no hay eventos.</p>'}).catch(()=>{const el=$('#evList');if(el)el.innerHTML='<p class="muted">No se pudo cargar la lista.</p>'});
 }
 function wCollect(){const f=$('#wiz');if(f)for(const[k,v]of new FormData(f))W[k]=v}
@@ -456,7 +460,7 @@ if(!EV){
   guard(async()=>{const t=TPL[W.tpl],id=slugify(W.name)+'-'+uid().slice(0,4);
    const people=[...new Set(String(W.people).split(/[,\n]/).map(s=>s.trim()).filter(Boolean))],org=W.org.trim();if(!people.includes(org))people.unshift(org);
    await DB.put({id:id+':event',event:id,kind:'event',data:{name:W.name,tpl:W.tpl,honoree:W.honoree||'',date:W.date||'',end:W.end||'',place:W.place||'',color:W.color,organizer:org,people,topics:t.top,board:t.board,usd:1450}});
-   for(const[n,d]of t.dec.entries())await DB.put({id:id+':dec:'+uid(),event:id,kind:'dec',data:{n,title:d,deadline:'',tiebreak:'Decide la organizadora',status:'abierta'}});
+   for(const[n,d]of t.dec.entries())await DB.put({id:id+':dec:'+uid(),event:id,kind:'dec',data:{n,title:d,deadline:'',status:'abierta'}});
    ls.set('mision_me_'+id,org);location.href='?e='+encodeURIComponent(id)+'#admin'});
  });
 }
